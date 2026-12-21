@@ -28,14 +28,18 @@ Terms:          https://opensource.org/license/mit
 ## Purpose and features
 
 A global context menu for quick access to configurable URLs, programs, and file system paths.
+
 Items can be launched with the mouse, arrow keys and Enter, or their optional underlined shortcut key.
+
 The menu and script dialogs support Light, Dark, and Follow system themes.
+
 Timed message banners can display launch errors or other messages, with an option to choose between
 internal AutoHotkey banners or Windows toast notifications.
 
 ## Usage
 
 Run the script with AutoHotkey v2 installed.
+
 On first run it creates a JSON configuration file in the script directory, with a default configuration.
 
 Open the menu from anywhere with either global trigger:
@@ -45,6 +49,7 @@ Open the menu from anywhere with either global trigger:
   cursor position. Moving the mouse cancels the menu trigger and passes the held mouse button through from its original
   press position, allowing normal dragging.
 The menu opens at the mouse pointer. Use the mouse, arrow keys and Enter or an optional shortcut key to launch an item.
+
 Press Escape or click outside the menu to close it.
 
 With the default configuration, double-clicking the tray icon opens the Settings dialog. Right-clicking it shows the tray
@@ -72,8 +77,11 @@ Configurable script options:
 ### Item configuration
 
 Launch items and settings are stored in a JSON file beside the script. Items appear in ascending index order.
+
 Each launch item has a type, display name, optional single-letter or digit shortcut key, and destination.
+
 Windows environment variables in file system and program destinations are expanded when the menu is built.
+
 Saving an item with a duplicate shortcut key is allowed but shows a warning. Duplicate keys remain in the
 configuration, but only the first item in the list will be assigned the shortcut in the menu.
 
@@ -92,6 +100,7 @@ configuration, but only the first item in the list will be assigned the shortcut
 
 Toast notifications on Windows 10 may remain visible after they are displayed. This behaviour is unpredictable and
 is an issue specific to Windows 10, not AutoHotkey.
+
 Recommended action if running on Windows 10 is to use the built-in AutoHotkey notifications provided by the script
 instead of toast notifications.
 
