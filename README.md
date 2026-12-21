@@ -1,29 +1,28 @@
 # GlobalMenu
 
-Name:           GlobalMenu
+Name: GlobalMenu
 
-Description:    Global quick-access menu for opening URLs, programs, and file system paths.
+Description: Global quick-access menu for opening URLs, programs, and file system paths.
 
-Type:           AutoHotkey v2 Script
+Type: AutoHotkey v2 Script
 
-Version:        1.0
+Version: 1.0
 
-Date:           2026-12-21
+Date: 2026-12-21
 
-Requirements:   AutoHotkey v2
+Requirements: AutoHotkey v2
 
-Dependencies:   JXON_ahk2 read and write support is bundled with the script.
-                No separate JXON installation is required.
+Dependencies: JXON_ahk2 read and write support is bundled with the script. No separate JXON installation is required.
 
-Author:         Ellie Melloy
+Author: Ellie Melloy
 
-Author URL:     https://github.com/EllieMelloy
+Author URL: https://github.com/EllieMelloy
 
-Project URL:    https://github.com/EllieMelloy/GlobalMenu
+Project URL: https://github.com/EllieMelloy/GlobalMenu
 
-Licence:        MIT
+Licence: MIT
 
-Terms:          https://opensource.org/license/mit
+Terms: https://opensource.org/license/mit
 
 ## Purpose and features
 
@@ -87,14 +86,14 @@ configuration, but only the first item in the list will be assigned the shortcut
 
 #### Supported launch item types
 
-- URL:                      Opens a web address in the default browser.
-- Program (.exe or .lnk):   Launches an .exe program or .lnk Windows shortcut.
-- Directory (explorer):     Opens a file system path in File Explorer by calling explorer.exe. A new window is
-                            always opened, but may take longer than the Directory (shell) method.
-- Directory (shell):        Opens a file system path through the Windows shell. This is faster than calling
-                            explorer.exe, but if an existing Explorer window is already open at that location
-                            then Windows will generally activate the existing window instead of opening a new one.
-- Separator:                Adds a visual separator between menu groups; it has no name, key, or destination.
+- URL: Opens a web address in the default browser.
+- Program (.exe or .lnk): Launches an .exe program or .lnk Windows shortcut.
+- Directory (explorer): Opens a file system path in File Explorer by calling explorer.exe. A new window is
+  always opened, but may take longer than the Directory (shell) method.
+- Directory (shell): Opens a file system path through the Windows shell. This is faster than calling
+  explorer.exe, but if an existing Explorer window is already open at that location
+  then Windows will generally activate the existing window instead of opening a new one.
+- Separator: Adds a visual separator between menu groups; it has no name, key, or destination.
 
 ## Known Issues
 
