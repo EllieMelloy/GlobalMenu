@@ -637,9 +637,11 @@ class EditorDialog {
         try {
             switch entryType {
                 case "program":
+                    if !SplitProgramTarget(currentTarget, &programPath, &parameters)
+                        programPath := currentTarget, parameters := ""
                     selectedTarget := FileSelect(
                         33,
-                        currentTarget,
+                        programPath,
                         "Select a program or shortcut",
                         "Programs (*.exe; *.lnk)"
                     )
@@ -654,8 +656,11 @@ class EditorDialog {
             return
         }
 
-        if (selectedTarget != "")
+        if (selectedTarget != "") {
+            if (entryType = "program" && parameters != "")
+                selectedTarget .= " " parameters
             this.targetControl.Text := selectedTarget
+        }
     }
 
     OnSave(*) {
@@ -1580,14 +1585,35 @@ IsValidItemTarget(entryType, target, checkExists := true) {
         case "url":
             return RegExMatch(target, "i)^https?://[^/?#\s]+(?:[/?#][^\s]*)?$")
         case "program":
-            if !IsValidWindowsPathFormat(target) || !RegExMatch(target, "i)\.(?:exe|lnk)$")
+            if !SplitProgramTarget(target, &programPath, &parameters)
                 return false
-            fileAttributes := FileExist(target)
+            if !IsValidWindowsPathFormat(programPath)
+                return false
+            fileAttributes := FileExist(programPath)
             return !checkExists || (fileAttributes && !InStr(fileAttributes, "D"))
         case "explorerpath", "shellpath":
             return IsValidWindowsPathFormat(target) && (!checkExists || DirExist(target))
     }
     return false
+}
+
+SplitProgramTarget(target, &programPath, &parameters) {
+    programPath := ""
+    parameters := ""
+    if RegExMatch(target, "[\r\n]")
+        return false
+
+    if RegExMatch(target, 'i)^"([^"]+\.(?:exe|lnk))"(?:\s+(.*))?$', &match) {
+        programPath := match[1]
+        parameters := match[2]
+    } else if RegExMatch(target, "i)^(.+?\.(?:exe|lnk))(?=\s|$)(?:\s+(.*))?$", &match) {
+        programPath := match[1]
+        parameters := match[2]
+    } else {
+        return false
+    }
+
+    return (programPath != "") && !RegExMatch(parameters, "[\r\n]")
 }
 
 IsValidWindowsPathFormat(path) {
@@ -1998,7 +2024,14 @@ ExpandEnvVars(value) {
 LaunchTarget(entryType, target, displayName, *) {
     try {
         switch entryType {
-            case "program", "shellpath":
+            case "program":
+                if !SplitProgramTarget(target, &programPath, &parameters)
+                    throw ValueError("Invalid program target.")
+                runTarget := '"' programPath '"'
+                if (parameters != "")
+                    runTarget .= " " parameters
+                Run(runTarget)
+            case "shellpath":
                 Run('"' target '"')
             case "url":
                 Run(target)
