@@ -1,17 +1,28 @@
 # GlobalMenu
 
 Name:           GlobalMenu
+
 Description:    Global quick-access menu for opening URLs, programs, and file system paths.
+
 Type:           AutoHotkey v2 Script
+
 Version:        1.0
+
 Date:           2026-12-21
+
 Requirements:   AutoHotkey v2
+
 Dependencies:   JXON_ahk2 read and write support is bundled with the script.
                 No separate JXON installation is required.
+
 Author:         Ellie Melloy
+
 Author URL:     https://github.com/EllieMelloy
+
 Project URL:    https://github.com/EllieMelloy/GlobalMenu
+
 Licence:        MIT
+
 Terms:          https://opensource.org/license/mit
 
 ## Purpose and features
