@@ -1,15 +1,22 @@
 # Attributions
 
-Name:           JXON_ahk2
-Type:           AutoHotkey JSON parser and serialiser
-Author:         TheArkive
-Author URL:     https://github.com/TheArkive
-Project URL:    https://github.com/TheArkive/JXON_ahk2
-Licence:        MIT
-Terms:          https://opensource.org/license/mit
-Changes:        None
-Notes:          The original source files are not included in this
-                distribution.
+Name: JXON_ahk2
+
+Type: AutoHotkey JSON parser and serialiser
+
+Author: TheArkive
+
+Author URL: https://github.com/TheArkive
+
+Project URL: https://github.com/TheArkive/JXON_ahk2
+
+Licence: MIT
+
+Terms: https://opensource.org/license/mit
+
+Changes: None
+
+Notes: The original source files are not included in this distribution.
 
 MIT License
 
@@ -33,22 +40,29 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Name:           square-menu
-Type:           Icon
-Author:         Lucide Icons and Contributors
-Author URL:     https://lucide.dev
-Project URL:    https://lucide.dev/icons/square-menu
-Licence:        ISC
-Terms:          https://opensource.org/license/isc
-Notes:          Adjusted icon colours:
-                    #EC2020 (Red), #E87E0C (Orange), #F2D307 (Yellow),
-                    #11C63E (Green), #1B59E0 (Blue), #A855F7 (Violet),
-                    #E92989 (Pink), #0B101A (Black), #757575 (Grey),
-                    #E0E0E0 (White)
-                Converted 48x48 PNG to 32x32 ICO.
-                Encoded ICO to Base64 string.
-                The original source files are not included in this
-                distribution.
+Name: square-menu
+
+Type: Icon
+
+Author: Lucide Icons and Contributors
+
+Author URL: https://lucide.dev
+
+Project URL: https://lucide.dev/icons/square-menu
+
+Licence: ISC
+
+Terms: https://opensource.org/license/isc
+
+Notes: Adjusted icon colours: #EC2020 (Red), #E87E0C (Orange), #F2D307 (Yellow),
+#11C63E (Green), #1B59E0 (Blue), #A855F7 (Violet), #E92989 (Pink),
+#0B101A (Black), #757575 (Grey), #E0E0E0 (White)
+
+Converted 48x48 PNG to 32x32 ICO.
+
+Encoded ICO to Base64 string.
+
+The original source files are not included in this distribution.
 
 ISC License
 
