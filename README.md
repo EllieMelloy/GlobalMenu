@@ -104,3 +104,15 @@ is an issue specific to Windows 10, not AutoHotkey.
 Recommended action if running on Windows 10 is to use the built-in AutoHotkey notifications provided by the script
 instead of toast notifications.
 
+## Screenshots
+
+Popup Menu.
+
+<img width="648" height="708" alt="Light Mode Menu" src="https://github.com/user-attachments/assets/446f5d2b-1fdf-40ce-aee2-7e6ad8388e92" />
+<img width="618" height="716" alt="Dark Mode Menu" src="https://github.com/user-attachments/assets/46b7da93-33c3-4760-b7f1-7ac09fad4e5f" />
+
+Tray menu and Settings dialogs.
+
+<img width="1277" height="1147" alt="Light Mode Dialogs" src="https://github.com/user-attachments/assets/76498219-e4e2-440b-bb95-8caa8ddb452b" />
+<img width="1262" height="1145" alt="Dark Mode Dialogs" src="https://github.com/user-attachments/assets/a9c45b2c-8b5e-4eb6-8133-e9bdbbd3ca89" />
+
