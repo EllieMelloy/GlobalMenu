@@ -2208,7 +2208,7 @@ RegisterGlobalTriggers() {
         scriptConfig["hotkeyKey"]
     )
 
-    Hotkey(mouseTriggerHotkey, HandleMouseButton, "On")
+    Hotkey(mouseTriggerHotkey, HandleMouseButton, "On I1")
     Hotkey(keyboardTriggerHotkey, ShowMenuAtMouse, "On")
 }
 
@@ -2238,37 +2238,44 @@ HandleMouseButton(*) {
     global scriptConfig
     global popupMenuEnabled
 
+    ; Replayed mouse events at level 1 can trigger other scripts' default-level hook hotkeys,
+    ; while this trigger's own I1 hotkey ignores them.
+    previousSendLevel := SendLevel(1)
     mouseButton := MouseButtonKeyName(scriptConfig["mouseButton"])
     clickButton := MouseButtonLabel(scriptConfig["mouseButton"])
     MouseGetPos(&pressedX, &pressedY)
     startedAt := A_TickCount
 
-    loop {
-        MouseGetPos(&currentX, &currentY)
-        if (currentX != pressedX || currentY != pressedY) {
-            Click(clickButton " Down " pressedX " " pressedY)
-            try {
-                MouseMove(currentX, currentY, 0)
-                while GetKeyState(mouseButton, "P")
-                    Sleep(10)
-            } finally {
-                Click(clickButton " Up")
+    try {
+        loop {
+            MouseGetPos(&currentX, &currentY)
+            if (currentX != pressedX || currentY != pressedY) {
+                Click(clickButton " Down " pressedX " " pressedY)
+                try {
+                    MouseMove(currentX, currentY, 0)
+                    while GetKeyState(mouseButton, "P")
+                        Sleep(10)
+                } finally {
+                    Click(clickButton " Up")
+                }
+                return
             }
-            return
-        }
 
-        if !GetKeyState(mouseButton, "P") {
-            Click(clickButton)
-            return
-        }
+            if !GetKeyState(mouseButton, "P") {
+                Click(clickButton)
+                return
+            }
 
-        if ((A_TickCount - startedAt) >= scriptConfig["clickDuration"]) {
-            if popupMenuEnabled
-                ShowMenuAtMouse()
-            return
-        }
+            if ((A_TickCount - startedAt) >= scriptConfig["clickDuration"]) {
+                if popupMenuEnabled
+                    ShowMenuAtMouse()
+                return
+            }
 
-        Sleep(10)
+            Sleep(10)
+        }
+    } finally {
+        SendLevel(previousSendLevel)
     }
 }
 
