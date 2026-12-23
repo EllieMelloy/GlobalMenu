@@ -44,9 +44,10 @@ On first run it creates a JSON configuration file in the script directory, with 
 Open the menu from anywhere with either global trigger:
 - Press Win+Ctrl+E (the default keyboard trigger).
 - Press and hold the middle mouse (scroll wheel) button (default) for the configured threshold (default 500 ms).
-  If the mouse stays still until the threshold, the menu opens. Releasing sooner passes the click through at the current
-  cursor position. Moving the mouse cancels the menu trigger and passes the held mouse button through from its original
-  press position, allowing normal dragging.
+  The menu opens if the mouse stays within the configured movement tolerance (default 5 px in each direction) until
+  the threshold. Releasing sooner passes the click through at the current cursor position. Moving beyond the tolerance
+  cancels the menu trigger and passes the held mouse button through from its original press position, allowing normal
+  dragging.
 The menu opens at the mouse pointer. Use the mouse, arrow keys and Enter or an optional shortcut key to launch an item.
 
 Press Escape or click outside the menu to close it.
@@ -63,10 +64,11 @@ The Settings dialog can add, edit, delete, and reorder items. A new item is inse
 or at the bottom if no row is selected. Separators can be added to create visual groups.
 Configurable script options:
 - Configurable hotkey and mouse button.
-- Mouse button threshold (500-10000 ms).
+- Mouse-button hold duration (500-10000 ms).
+- Movement tolerance (0-50 px per axis).
 - Enabling banners, their display duration, and whether to use Windows toast notifications or the built-in AutoHotkey
   notifications.
-- Enabling the tray icon and selecting its colour.
+- Enabling the tray icon and choosing its colour.
 - Light, Dark, or Follow system theme for the menu and dialog windows.
 - Displaying the functional script items (Settings, Reload, Exit) in the popup menu, tray menu, or both. These
   three items cannot be edited or deleted, but can be reordered in the popup menu and Reload can be hidden. Settings
