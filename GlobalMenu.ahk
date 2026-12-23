@@ -32,9 +32,10 @@ Usage:
     Open the menu from anywhere with either global trigger:
     - Press Win+Ctrl+E (the default keyboard trigger).
     - Press and hold the middle mouse (scroll wheel) button (default) for the configured threshold (default 500 ms).
-      If the mouse stays still until the threshold, the menu opens. Releasing sooner passes the click through at the current
-      cursor position. Moving the mouse cancels the menu trigger and passes the held mouse button through from its original
-      press position, allowing normal dragging.
+      The menu opens if the mouse stays within the configured movement tolerance (default 5 px in each direction) until
+      the threshold. Releasing sooner passes the click through at the current cursor position. Moving beyond the tolerance
+      cancels the menu trigger and passes the held mouse button through from its original press position, allowing normal
+      dragging.
     The menu opens at the mouse pointer. Use the mouse, arrow keys and Enter or an optional shortcut key to launch an item.
     Press Escape or click outside the menu to close it.
 
@@ -48,10 +49,11 @@ Configuration:
         or at the bottom if no row is selected. Separators can be added to create visual groups.
         Configurable script options:
         - Configurable hotkey and mouse button.
-        - Mouse button threshold (500-10000 ms).
+        - Mouse-button hold duration (500-10000 ms).
+        - Movement tolerance (0-50 px per axis).
         - Enabling banners, their display duration, and whether to use Windows toast notifications or the built-in AutoHotkey
           notifications.
-        - Enabling the tray icon and selecting its colour.
+        - Enabling the tray icon and choosing its colour.
         - Light, Dark, or Follow system theme for the menu and dialog windows.
         - Displaying the functional script items (Settings, Reload, Exit) in the popup menu, tray menu, or both. These
           three items cannot be edited or deleted, but can be reordered in the popup menu and Reload can be hidden. Settings
@@ -206,7 +208,7 @@ class ConfigDialog {
         SetConfigDialogActive(true)
 
         this.windowWidth := 535
-        this.windowHeight := 810
+        this.windowHeight := 835
         this.guiMarginX := 13
         this.items := CloneItems(menuItems)
         this.originalConfig := CloneConfig(scriptConfig)
@@ -245,7 +247,11 @@ class ConfigDialog {
         this.clickDuration := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
         this.clickDuration.Text := scriptConfig["clickDuration"]
 
-        this.window.Add("Text", "xm y+20 w170", "Keyboard modifier")
+        this.window.Add("Text", "xm y+12 w180", "Movement tolerance (px)")
+        this.mouseMoveThreshold := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
+        this.mouseMoveThreshold.Text := scriptConfig["mouseMoveThreshold"]
+
+        this.window.Add("Text", "xm y+12 w170", "Keyboard modifier")
         this.hotkeyModifier := this.window.Add("DropDownList", "x200 yp-3 w200", ["Win + Ctrl", "Win + Alt", "Win + Shift"])
 
         this.window.Add("Text", "xm y+12 w170", "Key")
@@ -429,14 +435,17 @@ class ConfigDialog {
     IsDirty() {
         global configNeedsSave
 
-        if configNeedsSave
-            return true
+        return configNeedsSave || this.HasUserChanges()
+    }
+
+    HasUserChanges() {
         if this.itemsChanged
             return true
         return this.bannerEnabled.Value != this.originalConfig["ShowBannerMessageEnabled"]
             || this.bannerTrayTip.Value != this.originalConfig["ShowBannerMessageTrayTip"]
             || Trim(this.bannerTime.Text) != this.originalConfig["ShowBannerMessageTime"]
             || Trim(this.clickDuration.Text) != this.originalConfig["clickDuration"]
+            || Trim(this.mouseMoveThreshold.Text) != this.originalConfig["mouseMoveThreshold"]
             || NormaliseMouseButton(this.mouseButton.Text) != this.originalConfig["mouseButton"]
             || NormaliseHotkeyModifier(this.hotkeyModifier.Text) != this.originalConfig["hotkeyModifier"]
             || NormaliseHotkeyKey(this.hotkeyKey.Text) != this.originalConfig["hotkeyKey"]
@@ -451,9 +460,20 @@ class ConfigDialog {
     ReadConfig(&config) {
         bannerTimeText := Trim(this.bannerTime.Text)
         clickDurationText := Trim(this.clickDuration.Text)
+        mouseMoveThresholdText := Trim(this.mouseMoveThreshold.Text)
         if !RegExMatch(bannerTimeText, "^\d+$") || bannerTimeText < 101 || bannerTimeText > 10000 {
             ShowConfirmationDialog(
                 "Banner duration must be an integer from 101 to 10000 milliseconds.",
+                scriptName " - Invalid setting",
+                "OK",
+                this.window.Hwnd
+            )
+            return false
+        }
+        if !RegExMatch(mouseMoveThresholdText, "^\d+$")
+            || mouseMoveThresholdText < 0 || mouseMoveThresholdText > 50 {
+            ShowConfirmationDialog(
+                "Mouse movement tolerance must be an integer from 0 to 50 pixels.",
                 scriptName " - Invalid setting",
                 "OK",
                 this.window.Hwnd
@@ -507,6 +527,7 @@ class ConfigDialog {
             "ShowBannerMessageTrayTip", this.bannerTrayTip.Value = 1,
             "ShowBannerMessageTime", bannerTimeText + 0,
             "clickDuration", clickDurationText + 0,
+            "mouseMoveThreshold", mouseMoveThresholdText + 0,
             "mouseButton", mouseButton,
             "hotkeyModifier", hotkeyModifier,
             "hotkeyKey", hotkeyKey,
@@ -533,7 +554,7 @@ class ConfigDialog {
     }
 
     OnCancel(*) {
-        if this.IsDirty() {
+        if this.HasUserChanges() {
             answer := ShowConfirmationDialog(
                 "Save changes before closing?",
                 scriptName " - Settings",
@@ -1232,6 +1253,7 @@ LoadConfig(configPath) {
             "ShowBannerMessageTrayTip": false,
             "ShowBannerMessageTime": 5000,
             "clickDuration": 500,
+            "mouseMoveThreshold": 5,
             "mouseButton": "middle",
             "hotkeyModifier": "ctrl",
             "hotkeyKey": "E",
@@ -1294,6 +1316,9 @@ LoadConfig(configPath) {
     needsConfigSave := !loadedConfig.Has("mouseButton")
         || !loadedConfig.Has("hotkeyModifier")
         || !loadedConfig.Has("hotkeyKey")
+        || !loadedConfig.Has("mouseMoveThreshold")
+    mouseMoveThreshold := loadedConfig.Has("mouseMoveThreshold")
+        ? loadedConfig["mouseMoveThreshold"] : 5
     mouseButton := loadedConfig.Has("mouseButton")
         ? (Type(loadedConfig["mouseButton"]) = "String" ? NormaliseMouseButton(loadedConfig["mouseButton"]) : "")
         : "middle"
@@ -1339,6 +1364,7 @@ LoadConfig(configPath) {
         || (showTrayIcon != true && showTrayIcon != false)
         || !IsInteger(bannerTime) || bannerTime <= 100 || bannerTime > 10000
         || !IsInteger(clickDuration) || clickDuration < 500 || clickDuration > 10000
+        || !IsInteger(mouseMoveThreshold) || mouseMoveThreshold < 0 || mouseMoveThreshold > 50
         || (mouseButton = "") || (hotkeyModifier = "") || (hotkeyKey = "")
         || (GetKeyboardHotkeyName(hotkeyModifier, hotkeyKey) = "")
         || !IsValidMenuRoute(configRoute)
@@ -1359,6 +1385,7 @@ LoadConfig(configPath) {
         "ShowBannerMessageTrayTip", trayTipEnabled,
         "ShowBannerMessageTime", bannerTime,
         "clickDuration", clickDuration,
+        "mouseMoveThreshold", mouseMoveThreshold,
         "mouseButton", mouseButton,
         "hotkeyModifier", hotkeyModifier,
         "hotkeyKey", hotkeyKey,
@@ -1679,6 +1706,7 @@ WriteConfigFile(items, config) {
         "ShowBannerMessageTrayTip", config["ShowBannerMessageTrayTip"],
         "ShowBannerMessageTime", config["ShowBannerMessageTime"],
         "clickDuration", config["clickDuration"],
+        "mouseMoveThreshold", config["mouseMoveThreshold"],
         "mouseButton", config["mouseButton"],
         "hotkeyModifier", config["hotkeyModifier"],
         "hotkeyKey", config["hotkeyKey"],
@@ -2249,7 +2277,8 @@ HandleMouseButton(*) {
     try {
         loop {
             MouseGetPos(&currentX, &currentY)
-            if (currentX != pressedX || currentY != pressedY) {
+            if (Abs(currentX - pressedX) > scriptConfig["mouseMoveThreshold"]
+                || Abs(currentY - pressedY) > scriptConfig["mouseMoveThreshold"]) {
                 Click(clickButton " Down " pressedX " " pressedY)
                 try {
                     MouseMove(currentX, currentY, 0)
@@ -2330,6 +2359,7 @@ global scriptConfig         := Map(
     "ShowBannerMessageTrayTip", false,
     "ShowBannerMessageTime", 3000,
     "clickDuration", 500,
+    "mouseMoveThreshold", 5,
     "mouseButton", "middle",
     "hotkeyModifier", "ctrl",
     "hotkeyKey", "E",
