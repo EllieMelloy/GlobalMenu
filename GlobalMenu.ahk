@@ -210,9 +210,9 @@ class ConfigDialog {
         this.windowWidth := 535
         this.windowHeight := 835
         this.guiMarginX := 13
-        this.items := CloneItems(menuItems)
+        this.menuItems := CloneMenuItems(menuItems)
         this.originalConfig := CloneConfig(scriptConfig)
-        this.itemsChanged := false
+        this.menuItemsChanged := false
         this.editor := 0
         this.window := Gui("", scriptName " -  Settings")
         this.window.SetFont("s10")
@@ -244,37 +244,37 @@ class ConfigDialog {
         this.mouseButton := this.window.Add("DropDownList", "x200 yp-3 w200", ["Left", "Middle", "Right"])
 
         this.window.Add("Text", "xm y+12 w170", "Hold threshold (ms)")
-        this.clickDuration := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
-        this.clickDuration.Text := scriptConfig["clickDuration"]
+        this.mouseClickDuration := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
+        this.mouseClickDuration.Text := scriptConfig["mouseClickDuration"]
 
         this.window.Add("Text", "xm y+12 w180", "Movement tolerance (px)")
-        this.mouseMoveThreshold := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
-        this.mouseMoveThreshold.Text := scriptConfig["mouseMoveThreshold"]
+        this.mouseThresholdPx := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
+        this.mouseThresholdPx.Text := scriptConfig["mouseThresholdPx"]
 
         this.window.Add("Text", "xm y+12 w170", "Keyboard modifier")
         this.hotkeyModifier := this.window.Add("DropDownList", "x200 yp-3 w200", ["Win + Ctrl", "Win + Alt", "Win + Shift"])
 
-        this.window.Add("Text", "xm y+12 w170", "Key")
-        this.hotkeyKey := this.window.Add("DropDownList", "x200 yp-3 w200", GetHotkeyKeyOptions())
+        this.window.Add("Text", "xm y+12 w170", "Hotkey")
+        this.hotkey := this.window.Add("DropDownList", "x200 yp-3 w200", GetHotkeyOptions())
 
-        this.bannerEnabled := this.window.Add("CheckBox", "xm y+20 w400", "Enable message banners")
-        this.bannerEnabled.Value := scriptConfig["ShowBannerMessageEnabled"]
+        this.bannerMessageEnabled := this.window.Add("CheckBox", "xm y+20 w400", "Enable message banners")
+        this.bannerMessageEnabled.Value := scriptConfig["bannerMessageEnabled"]
         
-        this.bannerTrayTip := this.window.Add("CheckBox", "xm y+12 w400", "Use Windows toast notifications for message banners")
-        this.bannerTrayTip.Value := scriptConfig["ShowBannerMessageTrayTip"]
+        this.bannerMessageTrayTip := this.window.Add("CheckBox", "xm y+12 w400", "Use Windows toast notifications for message banners")
+        this.bannerMessageTrayTip.Value := scriptConfig["bannerMessageTrayTip"]
 
         this.window.Add("Text", "xm y+12 w130", "Banner duration (ms)")
-        this.bannerTime := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
-        this.bannerTime.Text := scriptConfig["ShowBannerMessageTime"]
+        this.bannerMessageTime := this.window.Add("Edit", DarkControlOptions("x200 yp-3 w80"))
+        this.bannerMessageTime.Text := scriptConfig["bannerMessageTime"]
 
         this.window.Add("Text", "xm y+20 w170", "Show 'Settings' in")
-        this.configRoute := this.window.Add("DropDownList", "x200 yp-3 w200", ["Popup menu", "Tray menu", "Popup and tray menus"])
+        this.settingsMenuItem := this.window.Add("DropDownList", "x200 yp-3 w200", ["Popup menu", "Tray menu", "Popup and tray menus"])
 
         this.window.Add("Text", "xm y+12 w170", "Show 'Reload' in")
-        this.reloadRoute := this.window.Add("DropDownList", "x200 yp-3 w200", ["Popup menu", "Tray menu", "Popup and tray menus", "Hide"])
+        this.reloadMenuItem := this.window.Add("DropDownList", "x200 yp-3 w200", ["Popup menu", "Tray menu", "Popup and tray menus", "Hide"])
 
         this.window.Add("Text", "xm y+12 w170", "Show 'Exit' in")
-        this.exitRoute := this.window.Add("DropDownList", "x200 yp-3 w200", ["Popup menu", "Tray menu", "Popup and tray menus"])
+        this.exitMenuItem := this.window.Add("DropDownList", "x200 yp-3 w200", ["Popup menu", "Tray menu", "Popup and tray menus"])
 
         this.showTrayIcon := this.window.Add("CheckBox", "xm y+20 w400", "Enable tray icon")
         this.showTrayIcon.Value := scriptConfig["showTrayIcon"]
@@ -293,14 +293,14 @@ class ConfigDialog {
 
         this.window.OnEvent("Close", this.OnClose.Bind(this))
         this.window.OnEvent("Escape", this.OnCancel.Bind(this))
-        this.configRoute.Choose(MenuRouteChoice(scriptConfig["showSettingsIn"]))
-        this.reloadRoute.Choose(MenuRouteChoice(scriptConfig["showReloadIn"], true))
-        this.exitRoute.Choose(MenuRouteChoice(scriptConfig["showExitIn"]))
+        this.settingsMenuItem.Choose(MenuRouteChoice(scriptConfig["settingsMenuItem"]))
+        this.reloadMenuItem.Choose(MenuRouteChoice(scriptConfig["reloadMenuItem"], true))
+        this.exitMenuItem.Choose(MenuRouteChoice(scriptConfig["exitMenuItem"]))
         this.iconColour.Choose(scriptConfig["iconColour"])
         this.uiTheme.Choose(UiThemeChoice(scriptConfig["uiTheme"]))
         this.mouseButton.Choose(MouseButtonLabel(scriptConfig["mouseButton"]))
         this.hotkeyModifier.Choose(HotkeyModifierLabel(scriptConfig["hotkeyModifier"]))
-        this.hotkeyKey.Choose(scriptConfig["hotkeyKey"])
+        this.hotkey.Choose(scriptConfig["hotkey"])
 
         ApplyGuiControlTheme(this.window)
         this.RefreshList()
@@ -310,7 +310,7 @@ class ConfigDialog {
 
     RefreshList(selectIndex := 0) {
         labels := []
-        for item in this.items
+        for item in this.menuItems
             labels.Push(ListItemLabel(item))
         this.itemList.Delete()
         if labels.Length
@@ -322,19 +322,19 @@ class ConfigDialog {
 
     UpdateButtons(*) {
         selected := this.itemList.Value
-        selectedType := selected ? this.items[selected]["type"] : ""
+        selectedType := selected ? this.menuItems[selected]["type"] : ""
         canEdit := selected && !IsSystemMenuItem(selectedType)
         this.editButton.Opt(canEdit ? "-Disabled" : "+Disabled")
         this.deleteButton.Opt(canEdit ? "-Disabled" : "+Disabled")
         this.upButton.Opt(selected > 1 ? "-Disabled" : "+Disabled")
-        this.downButton.Opt(selected && selected < this.items.Length ? "-Disabled" : "+Disabled")
+        this.downButton.Opt(selected && selected < this.menuItems.Length ? "-Disabled" : "+Disabled")
     }
 
     OnAdd(*) {
         if this.editor
             return
         selected := this.itemList.Value
-        insertPosition := selected ? selected + 1 : this.items.Length + 1
+        insertPosition := selected ? selected + 1 : this.menuItems.Length + 1
         this.OpenItemEditor(0, 0, "Add Item", insertPosition)
     }
 
@@ -344,7 +344,7 @@ class ConfigDialog {
         selected := this.itemList.Value
         if !selected
             return
-        item := this.items[selected]
+        item := this.menuItems[selected]
         if IsSystemMenuItem(item["type"])
             return
         itemName := item["type"] = "separator" ? "---- Separator ----" : item["name"]
@@ -371,17 +371,17 @@ class ConfigDialog {
     OnItemSaved(position, insertPosition, item) {
         if position {
             item["index"] := position
-            this.items[position] := item
+            this.menuItems[position] := item
         } else {
-            this.items.InsertAt(insertPosition, item)
-            this.ReindexItems()
+            this.menuItems.InsertAt(insertPosition, item)
+            this.ReindexMenuItems()
             position := insertPosition
         }
-        this.itemsChanged := true
-        duplicateKey := item.Has("key") ? item["key"] : ""
-        if (duplicateKey != "" && HasDuplicateShortcutKey(this.items, duplicateKey, position)) {
+        this.menuItemsChanged := true
+        duplicateShortcutKey := item.Has("shortcutKey") ? item["shortcutKey"] : ""
+        if (duplicateShortcutKey != "" && HasDuplicateShortcutKey(this.menuItems, duplicateShortcutKey, position)) {
             ShowBannerMessage(
-                "Shortcut '" StrUpper(duplicateKey) "' is already used.",
+                "Shortcut '" StrUpper(duplicateShortcutKey) "' is already used.",
                 "Shortcut will only apply to first item."
             )
         }
@@ -396,39 +396,39 @@ class ConfigDialog {
 
     OnDelete(*) {
         selected := this.itemList.Value
-        if !selected || IsSystemMenuItem(this.items[selected]["type"])
+        if !selected || IsSystemMenuItem(this.menuItems[selected]["type"])
             return
-        this.items.RemoveAt(selected)
-        this.ReindexItems()
-        this.itemsChanged := true
-        this.RefreshList(Min(selected, this.items.Length))
+        this.menuItems.RemoveAt(selected)
+        this.ReindexMenuItems()
+        this.menuItemsChanged := true
+        this.RefreshList(Min(selected, this.menuItems.Length))
     }
 
     OnMoveUp(*) {
         selected := this.itemList.Value
         if (selected <= 1)
             return
-        this.SwapItems(selected, selected - 1)
+        this.SwapMenuItems(selected, selected - 1)
     }
 
     OnMoveDown(*) {
         selected := this.itemList.Value
-        if (selected < 1 || selected >= this.items.Length)
+        if (selected < 1 || selected >= this.menuItems.Length)
             return
-        this.SwapItems(selected, selected + 1)
+        this.SwapMenuItems(selected, selected + 1)
     }
 
-    SwapItems(first, second) {
-        temp := this.items[first]
-        this.items[first] := this.items[second]
-        this.items[second] := temp
-        this.ReindexItems()
-        this.itemsChanged := true
+    SwapMenuItems(first, second) {
+        temp := this.menuItems[first]
+        this.menuItems[first] := this.menuItems[second]
+        this.menuItems[second] := temp
+        this.ReindexMenuItems()
+        this.menuItemsChanged := true
         this.RefreshList(second)
     }
 
-    ReindexItems() {
-        for index, item in this.items
+    ReindexMenuItems() {
+        for index, item in this.menuItems
             item["index"] := index
     }
 
@@ -439,29 +439,29 @@ class ConfigDialog {
     }
 
     HasUserChanges() {
-        if this.itemsChanged
+        if this.menuItemsChanged
             return true
-        return this.bannerEnabled.Value != this.originalConfig["ShowBannerMessageEnabled"]
-            || this.bannerTrayTip.Value != this.originalConfig["ShowBannerMessageTrayTip"]
-            || Trim(this.bannerTime.Text) != this.originalConfig["ShowBannerMessageTime"]
-            || Trim(this.clickDuration.Text) != this.originalConfig["clickDuration"]
-            || Trim(this.mouseMoveThreshold.Text) != this.originalConfig["mouseMoveThreshold"]
+        return this.bannerMessageEnabled.Value != this.originalConfig["bannerMessageEnabled"]
+            || this.bannerMessageTrayTip.Value != this.originalConfig["bannerMessageTrayTip"]
+            || Trim(this.bannerMessageTime.Text) != this.originalConfig["bannerMessageTime"]
+            || Trim(this.mouseClickDuration.Text) != this.originalConfig["mouseClickDuration"]
+            || Trim(this.mouseThresholdPx.Text) != this.originalConfig["mouseThresholdPx"]
             || NormaliseMouseButton(this.mouseButton.Text) != this.originalConfig["mouseButton"]
             || NormaliseHotkeyModifier(this.hotkeyModifier.Text) != this.originalConfig["hotkeyModifier"]
-            || NormaliseHotkeyKey(this.hotkeyKey.Text) != this.originalConfig["hotkeyKey"]
+            || NormaliseHotkey(this.hotkey.Text) != this.originalConfig["hotkey"]
             || (this.showTrayIcon.Value = 1) != this.originalConfig["showTrayIcon"]
-            || NormaliseMenuRoute(this.configRoute.Text) != this.originalConfig["showSettingsIn"]
-            || NormaliseMenuRoute(this.reloadRoute.Text) != this.originalConfig["showReloadIn"]
-            || NormaliseMenuRoute(this.exitRoute.Text) != this.originalConfig["showExitIn"]
+            || NormaliseMenuRoute(this.settingsMenuItem.Text) != this.originalConfig["settingsMenuItem"]
+            || NormaliseMenuRoute(this.reloadMenuItem.Text) != this.originalConfig["reloadMenuItem"]
+            || NormaliseMenuRoute(this.exitMenuItem.Text) != this.originalConfig["exitMenuItem"]
             || this.iconColour.Text != this.originalConfig["iconColour"]
             || NormaliseUiTheme(this.uiTheme.Text) != this.originalConfig["uiTheme"]
     }
 
     ReadConfig(&config) {
-        bannerTimeText := Trim(this.bannerTime.Text)
-        clickDurationText := Trim(this.clickDuration.Text)
-        mouseMoveThresholdText := Trim(this.mouseMoveThreshold.Text)
-        if !RegExMatch(bannerTimeText, "^\d+$") || bannerTimeText < 101 || bannerTimeText > 10000 {
+        bannerMessageTimeText := Trim(this.bannerMessageTime.Text)
+        mouseClickDurationText := Trim(this.mouseClickDuration.Text)
+        mouseThresholdPxText := Trim(this.mouseThresholdPx.Text)
+        if !RegExMatch(bannerMessageTimeText, "^\d+$") || bannerMessageTimeText < 101 || bannerMessageTimeText > 10000 {
             ShowConfirmationDialog(
                 "Banner duration must be an integer from 101 to 10000 milliseconds.",
                 scriptName " - Invalid setting",
@@ -470,8 +470,8 @@ class ConfigDialog {
             )
             return false
         }
-        if !RegExMatch(mouseMoveThresholdText, "^\d+$")
-            || mouseMoveThresholdText < 0 || mouseMoveThresholdText > 50 {
+        if !RegExMatch(mouseThresholdPxText, "^\d+$")
+            || mouseThresholdPxText < 0 || mouseThresholdPxText > 50 {
             ShowConfirmationDialog(
                 "Mouse movement tolerance must be an integer from 0 to 50 pixels.",
                 scriptName " - Invalid setting",
@@ -480,7 +480,7 @@ class ConfigDialog {
             )
             return false
         }
-        if !RegExMatch(clickDurationText, "^\d+$") || clickDurationText < 500 || clickDurationText > 10000 {
+        if !RegExMatch(mouseClickDurationText, "^\d+$") || mouseClickDurationText < 500 || mouseClickDurationText > 10000 {
             ShowConfirmationDialog(
                 "Mouse-button hold duration must be an integer from 500 to 10000 milliseconds.",
                 scriptName " - Invalid setting",
@@ -491,11 +491,11 @@ class ConfigDialog {
         }
         mouseButton := NormaliseMouseButton(this.mouseButton.Text)
         hotkeyModifier := NormaliseHotkeyModifier(this.hotkeyModifier.Text)
-        hotkeyKey := NormaliseHotkeyKey(this.hotkeyKey.Text)
-        if (mouseButton = "" || hotkeyModifier = "" || hotkeyKey = ""
-            || GetKeyboardHotkeyName(hotkeyModifier, hotkeyKey) = "") {
+        hotkey := NormaliseHotkey(this.hotkey.Text)
+        if (mouseButton = "" || hotkeyModifier = "" || hotkey = ""
+            || GetKeyboardHotkeyName(hotkeyModifier, hotkey) = "") {
             ShowConfirmationDialog(
-                "Select a valid mouse button, keyboard modifier, and key.",
+                "Select a valid mouse button, keyboard modifier, and hotkey.",
                 scriptName " - Invalid setting",
                 "OK",
                 this.window.Hwnd
@@ -504,15 +504,15 @@ class ConfigDialog {
         }
 
         showTrayIcon := this.showTrayIcon.Value = 1
-        configRoute := NormaliseMenuRoute(this.configRoute.Text)
-        reloadRoute := NormaliseMenuRoute(this.reloadRoute.Text)
-        exitRoute := NormaliseMenuRoute(this.exitRoute.Text)
+        settingsMenuItem := NormaliseMenuRoute(this.settingsMenuItem.Text)
+        reloadMenuItem := NormaliseMenuRoute(this.reloadMenuItem.Text)
+        exitMenuItem := NormaliseMenuRoute(this.exitMenuItem.Text)
         uiTheme := NormaliseUiTheme(this.uiTheme.Text)
         if (uiTheme = "") {
             ShowConfirmationDialog("Select a valid theme.", scriptName " - Invalid setting", "OK", this.window.Hwnd)
             return false
         }
-        if !HasRequiredMenuAccess(showTrayIcon, configRoute, exitRoute) {
+        if !HasRequiredMenuAccess(showTrayIcon, settingsMenuItem, exitMenuItem) {
             ShowConfirmationDialog(
                 "If the tray icon is disabled, Settings and Exit must be enabled in the popup menu.",
                 scriptName " - Settings",
@@ -523,19 +523,19 @@ class ConfigDialog {
         }
 
         config := Map(
-            "ShowBannerMessageEnabled", this.bannerEnabled.Value = 1,
-            "ShowBannerMessageTrayTip", this.bannerTrayTip.Value = 1,
-            "ShowBannerMessageTime", bannerTimeText + 0,
-            "clickDuration", clickDurationText + 0,
-            "mouseMoveThreshold", mouseMoveThresholdText + 0,
-            "mouseButton", mouseButton,
+            "bannerMessageEnabled", this.bannerMessageEnabled.Value = 1,
+            "bannerMessageTime", bannerMessageTimeText + 0,
+            "bannerMessageTrayTip", this.bannerMessageTrayTip.Value = 1,
+            "hotkey", hotkey,
             "hotkeyModifier", hotkeyModifier,
-            "hotkeyKey", hotkeyKey,
-            "showTrayIcon", showTrayIcon,
-            "showSettingsIn", configRoute,
-            "showReloadIn", reloadRoute,
-            "showExitIn", exitRoute,
             "iconColour", this.iconColour.Text,
+            "mouseButton", mouseButton,
+            "mouseClickDuration", mouseClickDurationText + 0,
+            "mouseThresholdPx", mouseThresholdPxText + 0,
+            "exitMenuItem", exitMenuItem,
+            "reloadMenuItem", reloadMenuItem,
+            "settingsMenuItem", settingsMenuItem,
+            "showTrayIcon", showTrayIcon,
             "uiTheme", uiTheme
         )
         return true
@@ -549,7 +549,7 @@ class ConfigDialog {
         config := Map()
         if !this.ReadConfig(&config)
             return
-        if WriteConfigFile(this.items, config)
+        if WriteConfigFile(this.menuItems, config)
             this.Finish()
     }
 
@@ -590,7 +590,7 @@ class EditorDialog {
     __New(ownerHwnd, originalItem, saveCallback, closeCallback, title) {
         this.windowWidth := 550
         this.windowHeight := 190
-        this.originalItem := IsObject(originalItem) ? CloneItems([originalItem])[1] : Map()
+        this.originalItem := IsObject(originalItem) ? CloneMenuItems([originalItem])[1] : Map()
         this.saveCallback := saveCallback
         this.closeCallback := closeCallback
         this.window := Gui("+Owner" ownerHwnd, title)
@@ -614,8 +614,8 @@ class EditorDialog {
         this.browseButton := this.window.Add("Button", "x+8 yp-2 w88 h28", "Browse...")
         this.browseButton.OnEvent("Click", this.OnBrowse.Bind(this))
 
-        this.window.Add("Text", "xm y+12 w50", "Key")
-        this.keyControl := this.window.Add("Edit", DarkControlOptions("x80 yp-3 w80"))
+        this.window.Add("Text", "xm y+12 w75", "Shortcut key")
+        this.shortcutKeyControl := this.window.Add("Edit", DarkControlOptions("x80 yp-3 w80"))
 
         this.okButton := this.window.Add("Button", "Default xm y+20 w80 h28", "OK")
         this.okButton.OnEvent("Click", this.OnSave.Bind(this))
@@ -630,7 +630,7 @@ class EditorDialog {
             this.typeControl.Choose(ItemTypeLabel(this.originalItem["type"]))
             if (this.originalItem["type"] != "separator") {
                 this.nameControl.Text := this.originalItem["name"]
-                this.keyControl.Text := this.originalItem["key"]
+                this.shortcutKeyControl.Text := this.originalItem["shortcutKey"]
                 this.targetControl.Text := this.originalItem["target"]
             }
         } else {
@@ -645,7 +645,7 @@ class EditorDialog {
         entryType := ItemTypeFromLabel(this.typeControl.Text)
         disabled := entryType = "separator" ? "+Disabled" : "-Disabled"
         this.nameControl.Opt(disabled)
-        this.keyControl.Opt(disabled)
+        this.shortcutKeyControl.Opt(disabled)
         this.targetControl.Opt(disabled)
         browseDisabled := entryType = "program" || entryType = "explorerpath" || entryType = "shellpath"
             ? "-Disabled" : "+Disabled"
@@ -700,7 +700,7 @@ class EditorDialog {
         }
 
         name := Trim(this.nameControl.Text)
-        key := Trim(this.keyControl.Text)
+        shortcutKey := Trim(this.shortcutKeyControl.Text)
         target := Trim(this.targetControl.Text)
         if (name = "" || InStr(name, "|")) {
             ShowConfirmationDialog(
@@ -711,9 +711,9 @@ class EditorDialog {
             )
             return
         }
-        if (key != "" && !RegExMatch(key, "^[A-Za-z0-9]$")) {
+        if (shortcutKey != "" && !RegExMatch(shortcutKey, "^[A-Za-z0-9]$")) {
             ShowConfirmationDialog(
-                "Key must be blank or a single letter or number.",
+                "Shortcut key must be blank or a single letter or number.",
                 scriptName " - Invalid item",
                 "OK",
                 this.window.Hwnd
@@ -730,7 +730,7 @@ class EditorDialog {
             return
         }
 
-        item := Map("type", entryType, "name", name, "key", key, "target", target)
+        item := Map("type", entryType, "name", name, "shortcutKey", shortcutKey, "target", target)
         if this.originalItem.Has("index")
             item["index"] := this.originalItem["index"]
         this.saveCallback.Call(item)
@@ -958,8 +958,8 @@ ShowDialogMessage(line1 := "", line2 := "", line3 := "", line4 := "", line5 := "
 ShowBannerMessage(line1 := "", line2 := "", line3 := "", line4 := "") {
     global scriptConfig
 
-    if scriptConfig["ShowBannerMessageEnabled"] {
-        if (!scriptConfig["ShowBannerMessageTrayTip"]) {
+    if scriptConfig["bannerMessageEnabled"] {
+        if (!scriptConfig["bannerMessageTrayTip"]) {
             messageText := scriptName
             if (line1) messageText .= "`n" line1
             if (line2) messageText .= "`n" line2
@@ -977,7 +977,7 @@ ShowBannerMessage(line1 := "", line2 := "", line3 := "", line4 := "") {
 
             WinSetTransparent(255, bannerGui.Hwnd)
 
-            SetTimer(() => DestroyThemedGui(bannerGui), scriptConfig["ShowBannerMessageTime"])
+            SetTimer(() => DestroyThemedGui(bannerGui), scriptConfig["bannerMessageTime"])
         } else {
             toastLines := []
             for line in [line1, line2, line3, line4] {
@@ -989,7 +989,7 @@ ShowBannerMessage(line1 := "", line2 := "", line3 := "", line4 := "") {
             for line in toastLines
                 messageText .= (messageText = "" ? "" : "`n") line
             TrayTip(messageText, scriptName, 16)
-            SetTimer(ClearBannerTrayTip, -scriptConfig["ShowBannerMessageTime"])
+            SetTimer(ClearBannerMessageTrayTip, -scriptConfig["bannerMessageTime"])
         }
     }
 }
@@ -1001,7 +1001,7 @@ FormatToastLine(text) {
     return text
 }
 
-ClearBannerTrayTip(*) {
+ClearBannerMessageTrayTip(*) {
     TrayTip()
 }
 
@@ -1235,33 +1235,33 @@ LoadConfig(configPath) {
     defaultJson := "
     (
     {
-        "items": [
-            { "index": 1, "type": "url", "name": "DuckDuckGo (example url)", "key": "d", "target": "https://duckduckgo.com" },
+        "menuItems": [
+            { "index": 1, "type": "url", "name": "DuckDuckGo (example url)", "shortcutKey": "d", "target": "https://duckduckgo.com" },
             { "index": 2, "type": "separator" },
-            { "index": 3, "type": "program", "name": "Notepad (example program)", "key": "n", "target": "%WINDIR%\\System32\\notepad.exe" },
-            { "index": 4, "type": "program", "name": "Task Manager (example shortcut)", "key": "t", "target": "%ALLUSERSPROFILE%\\Microsoft\\Windows\\Start Menu\\Programs\\System Tools\\Task Manager.lnk" },
+            { "index": 3, "type": "program", "name": "Notepad (example program)", "shortcutKey": "n", "target": "%WINDIR%\\System32\\notepad.exe" },
+            { "index": 4, "type": "program", "name": "Task Manager (example shortcut)", "shortcutKey": "t", "target": "%ALLUSERSPROFILE%\\Microsoft\\Windows\\Start Menu\\Programs\\System Tools\\Task Manager.lnk" },
             { "index": 5, "type": "separator" },
-            { "index": 6, "type": "shellpath", "name": "Desktop (example shellpath)", "key": "1", "target": "%USERPROFILE%\\Desktop" },
-            { "index": 7, "type": "explorerpath", "name": "Desktop (example explorerpath)", "key": "2", "target": "%USERPROFILE%\\Desktop" },
+            { "index": 6, "type": "shellpath", "name": "Desktop (example shellpath)", "shortcutKey": "1", "target": "%USERPROFILE%\\Desktop" },
+            { "index": 7, "type": "explorerpath", "name": "Desktop (example explorerpath)", "shortcutKey": "2", "target": "%USERPROFILE%\\Desktop" },
             { "index": 8, "type": "separator" },
             { "index": 9, "type": "settings" },
             { "index": 10, "type": "reload" },
             { "index": 11, "type": "exit" }
         ],
         "config": {
-            "ShowBannerMessageEnabled": true,
-            "ShowBannerMessageTrayTip": false,
-            "ShowBannerMessageTime": 5000,
-            "clickDuration": 500,
-            "mouseMoveThreshold": 5,
-            "mouseButton": "middle",
+            "bannerMessageEnabled": true,
+            "bannerMessageTime": 5000,
+            "bannerMessageTrayTip": false,
+            "hotkey": "E",
             "hotkeyModifier": "ctrl",
-            "hotkeyKey": "E",
-            "showTrayIcon": true,
-            "showSettingsIn": "both",
-            "showReloadIn": "traymenu",
-            "showExitIn": "traymenu",
             "iconColour": "Pink",
+            "mouseButton": "middle",
+            "mouseClickDuration": 500,
+            "mouseThresholdPx": 5,
+            "exitMenuItem": "traymenu",
+            "reloadMenuItem": "traymenu",
+            "settingsMenuItem": "both",
+            "showTrayIcon": true,
             "uiTheme": "light"
         }
     }
@@ -1290,17 +1290,17 @@ LoadConfig(configPath) {
         return false
     }
 
-    if !(entries is Map) || !entries.Has("items") || !entries.Has("config")
-        || !(entries["items"] is Array) || !(entries["config"] is Map) {
-        ShowDialogMessage("LoadConfig: Invalid data.", "Expected an items array and a settings section.", configPath)
+    if !(entries is Map) || !entries.Has("menuItems") || !entries.Has("config")
+        || !(entries["menuItems"] is Array) || !(entries["config"] is Map) {
+        ShowDialogMessage("LoadConfig: Invalid data.", "Expected a menuItems array and a settings section.", configPath)
         return false
     }
 
     loadedConfig := entries["config"]
     advisories := []
     requiredConfig := [
-        "ShowBannerMessageEnabled", "ShowBannerMessageTrayTip", "ShowBannerMessageTime",
-        "clickDuration", "iconColour"
+        "bannerMessageEnabled", "bannerMessageTrayTip", "bannerMessageTime",
+        "mouseClickDuration", "iconColour"
     ]
     for settingName in requiredConfig {
         if !loadedConfig.Has(settingName) {
@@ -1309,68 +1309,63 @@ LoadConfig(configPath) {
         }
     }
 
-    bannerEnabled := loadedConfig["ShowBannerMessageEnabled"]
-    trayTipEnabled := loadedConfig["ShowBannerMessageTrayTip"]
-    bannerTime := loadedConfig["ShowBannerMessageTime"]
-    clickDuration := loadedConfig["clickDuration"]
+    bannerMessageEnabled := loadedConfig["bannerMessageEnabled"]
+    bannerMessageTrayTip := loadedConfig["bannerMessageTrayTip"]
+    bannerMessageTime := loadedConfig["bannerMessageTime"]
+    mouseClickDuration := loadedConfig["mouseClickDuration"]
     needsConfigSave := !loadedConfig.Has("mouseButton")
         || !loadedConfig.Has("hotkeyModifier")
-        || !loadedConfig.Has("hotkeyKey")
-        || !loadedConfig.Has("mouseMoveThreshold")
-    mouseMoveThreshold := loadedConfig.Has("mouseMoveThreshold")
-        ? loadedConfig["mouseMoveThreshold"] : 5
+        || !loadedConfig.Has("hotkey")
+        || !loadedConfig.Has("mouseThresholdPx")
+    mouseThresholdPx := loadedConfig.Has("mouseThresholdPx")
+        ? loadedConfig["mouseThresholdPx"] : 5
     mouseButton := loadedConfig.Has("mouseButton")
         ? (Type(loadedConfig["mouseButton"]) = "String" ? NormaliseMouseButton(loadedConfig["mouseButton"]) : "")
         : "middle"
+    if !loadedConfig.Has("mouseButton")
+        needsConfigSave := true
     hotkeyModifier := loadedConfig.Has("hotkeyModifier")
         ? (Type(loadedConfig["hotkeyModifier"]) = "String" ? NormaliseHotkeyModifier(loadedConfig["hotkeyModifier"]) : "")
         : "ctrl"
-    hotkeyKey := loadedConfig.Has("hotkeyKey")
-        ? (Type(loadedConfig["hotkeyKey"]) = "String" ? NormaliseHotkeyKey(loadedConfig["hotkeyKey"]) : "")
-        : "E"
-    if (IsInteger(clickDuration) && clickDuration >= 1 && clickDuration < 500) {
+    if !loadedConfig.Has("hotkeyModifier")
+        needsConfigSave := true
+    hotkey := loadedConfig.Has("hotkey") ? loadedConfig["hotkey"] : "E"
+    hotkey := Type(hotkey) = "String" ? NormaliseHotkey(hotkey) : ""
+    if (IsInteger(mouseClickDuration) && mouseClickDuration >= 1 && mouseClickDuration < 500) {
         adjustedDuration := 500
         migrationMessage := Format(
             "The saved threshold is below the supported 500-10000 ms range. Using {1} ms; save Settings to update the configuration.",
             adjustedDuration
         )
         advisories.Push(migrationMessage)
-        clickDuration := adjustedDuration
+        mouseClickDuration := adjustedDuration
         needsConfigSave := true
     }
     showTrayIcon := loadedConfig.Has("showTrayIcon") ? loadedConfig["showTrayIcon"] : true
-    if loadedConfig.Has("showSettingsIn") {
-        configRoute := Type(loadedConfig["showSettingsIn"]) = "String"
-            ? NormaliseMenuRoute(loadedConfig["showSettingsIn"]) : ""
-    } else if loadedConfig.Has("configMenuItem") {
-        configRoute := Type(loadedConfig["configMenuItem"]) = "String"
-            ? NormaliseMenuRoute(loadedConfig["configMenuItem"]) : ""
-    } else {
-        configRoute := "both"
-    }
-    reloadRoute := !loadedConfig.Has("showReloadIn") ? "traymenu"
-        : Type(loadedConfig["showReloadIn"]) = "String"
-            ? NormaliseMenuRoute(loadedConfig["showReloadIn"]) : ""
-    exitRoute := !loadedConfig.Has("showExitIn") ? "traymenu"
-        : Type(loadedConfig["showExitIn"]) = "String"
-            ? NormaliseMenuRoute(loadedConfig["showExitIn"]) : ""
+    settingsMenuItem := loadedConfig.Has("settingsMenuItem")
+        ? loadedConfig["settingsMenuItem"] : "both"
+    settingsMenuItem := Type(settingsMenuItem) = "String" ? NormaliseMenuRoute(settingsMenuItem) : ""
+    reloadMenuItem := loadedConfig.Has("reloadMenuItem") ? loadedConfig["reloadMenuItem"] : "traymenu"
+    reloadMenuItem := Type(reloadMenuItem) = "String" ? NormaliseMenuRoute(reloadMenuItem) : ""
+    exitMenuItem := loadedConfig.Has("exitMenuItem") ? loadedConfig["exitMenuItem"] : "traymenu"
+    exitMenuItem := Type(exitMenuItem) = "String" ? NormaliseMenuRoute(exitMenuItem) : ""
     iconColour := Type(loadedConfig["iconColour"]) = "String"
         ? NormaliseIconColour(Trim(loadedConfig["iconColour"])) : ""
     uiTheme := loadedConfig.Has("uiTheme")
         ? (Type(loadedConfig["uiTheme"]) = "String" ? NormaliseUiTheme(loadedConfig["uiTheme"]) : "")
         : "light"
-    if ((bannerEnabled != true && bannerEnabled != false)
-        || (trayTipEnabled != true && trayTipEnabled != false)
+    if ((bannerMessageEnabled != true && bannerMessageEnabled != false)
+        || (bannerMessageTrayTip != true && bannerMessageTrayTip != false)
         || (showTrayIcon != true && showTrayIcon != false)
-        || !IsInteger(bannerTime) || bannerTime <= 100 || bannerTime > 10000
-        || !IsInteger(clickDuration) || clickDuration < 500 || clickDuration > 10000
-        || !IsInteger(mouseMoveThreshold) || mouseMoveThreshold < 0 || mouseMoveThreshold > 50
-        || (mouseButton = "") || (hotkeyModifier = "") || (hotkeyKey = "")
-        || (GetKeyboardHotkeyName(hotkeyModifier, hotkeyKey) = "")
-        || !IsValidMenuRoute(configRoute)
-        || !IsValidMenuRoute(reloadRoute, true)
-        || !IsValidMenuRoute(exitRoute)
-        || !HasRequiredMenuAccess(showTrayIcon, configRoute, exitRoute)
+        || !IsInteger(bannerMessageTime) || bannerMessageTime <= 100 || bannerMessageTime > 10000
+        || !IsInteger(mouseClickDuration) || mouseClickDuration < 500 || mouseClickDuration > 10000
+        || !IsInteger(mouseThresholdPx) || mouseThresholdPx < 0 || mouseThresholdPx > 50
+        || (mouseButton = "") || (hotkeyModifier = "") || (hotkey = "")
+        || (GetKeyboardHotkeyName(hotkeyModifier, hotkey) = "")
+        || !IsValidMenuRoute(settingsMenuItem)
+        || !IsValidMenuRoute(reloadMenuItem, true)
+        || !IsValidMenuRoute(exitMenuItem)
+        || !HasRequiredMenuAccess(showTrayIcon, settingsMenuItem, exitMenuItem)
         || (iconColour = "")
         || (uiTheme = "")) {
         ShowDialogMessage(
@@ -1381,28 +1376,26 @@ LoadConfig(configPath) {
     }
 
     scriptConfig := Map(
-        "ShowBannerMessageEnabled", bannerEnabled,
-        "ShowBannerMessageTrayTip", trayTipEnabled,
-        "ShowBannerMessageTime", bannerTime,
-        "clickDuration", clickDuration,
-        "mouseMoveThreshold", mouseMoveThreshold,
-        "mouseButton", mouseButton,
+        "bannerMessageEnabled", bannerMessageEnabled,
+        "bannerMessageTime", bannerMessageTime,
+        "bannerMessageTrayTip", bannerMessageTrayTip,
+        "hotkey", hotkey,
         "hotkeyModifier", hotkeyModifier,
-        "hotkeyKey", hotkeyKey,
-        "showTrayIcon", showTrayIcon,
-        "showSettingsIn", configRoute,
-        "showReloadIn", reloadRoute,
-        "showExitIn", exitRoute,
         "iconColour", iconColour,
+        "mouseButton", mouseButton,
+        "mouseClickDuration", mouseClickDuration,
+        "mouseThresholdPx", mouseThresholdPx,
+        "exitMenuItem", exitMenuItem,
+        "reloadMenuItem", reloadMenuItem,
+        "settingsMenuItem", settingsMenuItem,
+        "showTrayIcon", showTrayIcon,
         "uiTheme", uiTheme
     )
-    configNeedsSave := needsConfigSave
-
-    orderedItems := []
+    orderedMenuItems := []
     usedIndexes := Map()
     systemItems := Map()
     maxItemIndex := 0
-    for entryPosition, entry in entries["items"] {
+    for entryPosition, entry in entries["menuItems"] {
         if !(entry is Map) {
             advisories.Push("Item " entryPosition " is not an object and was skipped.")
             continue
@@ -1431,18 +1424,18 @@ LoadConfig(configPath) {
             systemItems[entryType] := true
         } else if (entryType != "separator") {
             if !InStr("|program|explorerpath|shellpath|url|", "|" entryType "|")
-                || !entry.Has("name") || !entry.Has("key") || !entry.Has("target")
-                || Type(entry["name"]) != "String" || Type(entry["key"]) != "String" || Type(entry["target"]) != "String" {
+                || !entry.Has("name") || !entry.Has("shortcutKey") || !entry.Has("target")
+                || Type(entry["name"]) != "String" || Type(entry["shortcutKey"]) != "String" || Type(entry["target"]) != "String" {
                 advisories.Push("Item " entryPosition " has invalid fields and was skipped.")
                 continue
             }
 
             name := Trim(entry["name"])
-            key := Trim(entry["key"])
+            shortcutKey := Trim(entry["shortcutKey"])
             target := Trim(entry["target"])
             resolvedTarget := entryType = "url" ? target : ExpandEnvVars(target)
-            if (name = "" || target = "" || (key != "" && !RegExMatch(key, "^[A-Za-z0-9]$"))) {
-                advisories.Push("Item " entryPosition " has an empty name/target or invalid key and was skipped.")
+            if (name = "" || target = "" || (shortcutKey != "" && !RegExMatch(shortcutKey, "^[A-Za-z0-9]$"))) {
+                advisories.Push("Item " entryPosition " has an empty name/target or invalid shortcut key and was skipped.")
                 continue
             }
             if !IsValidItemTarget(entryType, resolvedTarget, true) {
@@ -1451,27 +1444,28 @@ LoadConfig(configPath) {
             }
 
             item["name"] := name
-            item["key"] := key
+            item["shortcutKey"] := shortcutKey
             item["target"] := target
-        } else if (entry.Has("name") || entry.Has("key") || entry.Has("target")) {
+        } else if (entry.Has("name") || entry.Has("shortcutKey") || entry.Has("target")) {
             advisories.Push("Separator item " entryPosition " has unexpected fields and was skipped.")
             continue
         }
 
         insertPosition := 1
-        while (insertPosition <= orderedItems.Length && orderedItems[insertPosition]["index"] < itemIndex)
+        while (insertPosition <= orderedMenuItems.Length && orderedMenuItems[insertPosition]["index"] < itemIndex)
             insertPosition += 1
-        orderedItems.InsertAt(insertPosition, item)
+        orderedMenuItems.InsertAt(insertPosition, item)
     }
 
     for entryType in ["settings", "reload", "exit"] {
         if !systemItems.Has(entryType) {
             maxItemIndex += 1
-            orderedItems.Push(Map("index", maxItemIndex, "type", entryType))
+            orderedMenuItems.Push(Map("index", maxItemIndex, "type", entryType))
         }
     }
 
-    menuItems := orderedItems
+    menuItems := orderedMenuItems
+    configNeedsSave := needsConfigSave
     ShowConfigAdvisories(advisories)
     return true
 }
@@ -1481,24 +1475,24 @@ IsSystemMenuItem(itemType) {
 }
 
 IsValidMenuRoute(route, allowHide := false) {
-    validRoutes := allowHide ? "|" scriptName "|traymenu|both|hide|" : "|" scriptName "|traymenu|both|"
+    validRoutes := allowHide ? "|popupmenu|traymenu|both|hide|" : "|popupmenu|traymenu|both|"
     return InStr(validRoutes, "|" route "|") != 0
 }
 
-HasRequiredMenuAccess(showTrayIcon, configRoute, exitRoute) {
+HasRequiredMenuAccess(showTrayIcon, settingsMenuItem, exitMenuItem) {
     return showTrayIcon
-        || (MenuRouteIncludes(configRoute, scriptName)
-            && MenuRouteIncludes(exitRoute, scriptName))
+        || (MenuRouteIncludes(settingsMenuItem, "popupmenu")
+            && MenuRouteIncludes(exitMenuItem, "popupmenu"))
 }
 
 GetSystemItemRoute(itemType, config) {
     switch itemType {
         case "settings":
-            return config["showSettingsIn"]
+            return config["settingsMenuItem"]
         case "reload":
-            return config["showReloadIn"]
+            return config["reloadMenuItem"]
         case "exit":
-            return config["showExitIn"]
+            return config["exitMenuItem"]
     }
     return "hide"
 }
@@ -1558,7 +1552,7 @@ NormaliseMenuRoute(label) {
     route := StrLower(Trim(label))
     switch route {
         case "popup menu", "popupmenu":
-            return StrLower(scriptName)
+            return "popupmenu"
         case "tray menu", "traymenu":
             return "traymenu"
         case "popup and tray menus", "popupandtraymenus", "both":
@@ -1566,12 +1560,12 @@ NormaliseMenuRoute(label) {
         case "hide":
             return "hide"
     }
-    return route = StrLower(Trim(scriptName)) ? route : ""
+    return ""
 }
 
 MenuRouteChoice(route, allowHide := false) {
     switch route {
-        case scriptName:
+        case "popupmenu":
             return 1
         case "traymenu":
             return 2
@@ -1661,7 +1655,7 @@ CloneConfig(source) {
     return result
 }
 
-CloneItems(source) {
+CloneMenuItems(source) {
     result := []
     for item in source {
         copy := Map()
@@ -1672,52 +1666,52 @@ CloneItems(source) {
     return result
 }
 
-HasDuplicateShortcutKey(items, key, ignoredIndex) {
-    normalisedKey := StrLower(key)
-    for index, item in items {
-        if (index = ignoredIndex || !item.Has("key") || item["key"] = "")
+HasDuplicateShortcutKey(menuItems, shortcutKey, ignoredIndex) {
+    normalisedShortcutKey := StrLower(shortcutKey)
+    for index, item in menuItems {
+        if (index = ignoredIndex || !item.Has("shortcutKey") || item["shortcutKey"] = "")
             continue
-        if (StrLower(item["key"]) = normalisedKey)
+        if (StrLower(item["shortcutKey"]) = normalisedShortcutKey)
             return true
     }
     return false
 }
 
-WriteConfigFile(items, config) {
+WriteConfigFile(menuItemsToSave, config) {
     global scriptConfig
     global configFile
     global configDialogOpen
     global menuItems
     global configNeedsSave
 
-    orderedItems := []
-    for index, item in items {
+    orderedMenuItems := []
+    for index, item in menuItemsToSave {
         serializedItem := Map("index", index, "type", item["type"])
         if (item["type"] != "separator" && !IsSystemMenuItem(item["type"])) {
             serializedItem["name"] := item["name"]
-            serializedItem["key"] := item["key"]
+            serializedItem["shortcutKey"] := item["shortcutKey"]
             serializedItem["target"] := item["target"]
         }
-        orderedItems.Push(serializedItem)
+        orderedMenuItems.Push(serializedItem)
     }
 
     serializedConfig := Map(
-        "ShowBannerMessageEnabled", config["ShowBannerMessageEnabled"],
-        "ShowBannerMessageTrayTip", config["ShowBannerMessageTrayTip"],
-        "ShowBannerMessageTime", config["ShowBannerMessageTime"],
-        "clickDuration", config["clickDuration"],
-        "mouseMoveThreshold", config["mouseMoveThreshold"],
-        "mouseButton", config["mouseButton"],
+        "bannerMessageEnabled", config["bannerMessageEnabled"],
+        "bannerMessageTime", config["bannerMessageTime"],
+        "bannerMessageTrayTip", config["bannerMessageTrayTip"],
+        "hotkey", config["hotkey"],
         "hotkeyModifier", config["hotkeyModifier"],
-        "hotkeyKey", config["hotkeyKey"],
-        "showTrayIcon", config["showTrayIcon"],
-        "showSettingsIn", config["showSettingsIn"],
-        "showReloadIn", config["showReloadIn"],
-        "showExitIn", config["showExitIn"],
         "iconColour", config["iconColour"],
+        "mouseButton", config["mouseButton"],
+        "mouseClickDuration", config["mouseClickDuration"],
+        "mouseThresholdPx", config["mouseThresholdPx"],
+        "exitMenuItem", config["exitMenuItem"],
+        "reloadMenuItem", config["reloadMenuItem"],
+        "settingsMenuItem", config["settingsMenuItem"],
+        "showTrayIcon", config["showTrayIcon"],
         "uiTheme", config["uiTheme"]
     )
-    root := Map("items", orderedItems, "config", serializedConfig)
+    root := Map("menuItems", orderedMenuItems, "config", serializedConfig)
 
     temporaryPath := configFile ".tmp-" A_TickCount
     try {
@@ -1730,7 +1724,7 @@ WriteConfigFile(items, config) {
         FileMove(temporaryPath, configFile, true)
 
         scriptConfig := serializedConfig
-        menuItems := CloneItems(orderedItems)
+        menuItems := CloneMenuItems(orderedMenuItems)
         RebuildMenus()
         RegisterGlobalTriggers()
         configNeedsSave := false
@@ -1753,7 +1747,7 @@ WriteConfigFile(items, config) {
     }
 }
 
-OpenConfigDialog(*) {
+ShowConfigDialog(*) {
     global activeConfigDialog
     global configDialogOpen
 
@@ -1887,11 +1881,11 @@ SelectIconBase64(iconColour) {
 }
 
 AddSystemMenuItem(menu, itemType) {
-    global configMenuItemLabel
+    global settingsMenuItemLabel
 
     switch itemType {
         case "settings":
-            menu.Add(configMenuItemLabel, OpenConfigDialog)
+            menu.Add(settingsMenuItemLabel, ShowConfigDialog)
         case "reload":
             menu.Add("Reload", (*) => Reload())
         case "exit":
@@ -1921,14 +1915,14 @@ ApplyMenuTheme(theme) {
     }
 
     try {
-        SetPreferredAppMode(preferredMode)
+        SetPreferredTheme(preferredMode)
         FlushMenuThemes()
     } catch as err {
         ShowBannerMessage("Menu theme unavailable.", err.Message)
     }
 }
 
-SetPreferredAppMode(option) {
+SetPreferredTheme(option) {
     static options := Map(
         "Default", 0,
         "AllowDark", 1,
@@ -1951,7 +1945,7 @@ SetPreferredAppMode(option) {
             "ptr"
         )
         if !functionAddress
-            throw Error("SetPreferredAppMode is unavailable.")
+            throw Error("SetPreferredTheme is unavailable.")
 
         DllCall(functionAddress, "int", options[option], "int")
     } finally {
@@ -1986,7 +1980,7 @@ RegisterTrayMessageHandler() {
 
 HandleTrayIconMessage(wParam, lParam, *) {
     if (lParam = 0x203) {
-        OpenConfigDialog()
+        ShowConfigDialog()
         return 1
     }
     if (lParam = 0x205) {
@@ -2071,10 +2065,10 @@ LaunchTarget(entryType, target, displayName, *) {
     }
 }
 
-MenuLabel(name, key) {
+MenuLabel(name, shortcutKey) {
     label := StrReplace(name, "&", "&&")
-    if (key != "")
-        label .= "`t&" StrUpper(key)
+    if (shortcutKey != "")
+        label .= "`t&" StrUpper(shortcutKey)
     return label
 }
 
@@ -2086,7 +2080,7 @@ BuildMenu() {
     popupMenu.Delete()
     hasMenuItem := false
     pendingSeparator := false
-    usedKeys := Map()
+    usedShortcutKeys := Map()
 
     for item in menuItems {
         if (item["type"] = "separator") {
@@ -2096,7 +2090,7 @@ BuildMenu() {
         }
 
         if IsSystemMenuItem(item["type"]) {
-            if !MenuRouteIncludes(GetSystemItemRoute(item["type"], scriptConfig), scriptName)
+            if !MenuRouteIncludes(GetSystemItemRoute(item["type"], scriptConfig), "popupmenu")
                 continue
             if pendingSeparator && hasMenuItem {
                 popupMenu.Add()
@@ -2112,15 +2106,15 @@ BuildMenu() {
             pendingSeparator := false
         }
         target := item["type"] = "url" ? item["target"] : ExpandEnvVars(item["target"])
-        itemKey := item["key"]
-        if (itemKey != "") {
-            normalisedKey := StrLower(itemKey)
-            if usedKeys.Has(normalisedKey)
-                itemKey := ""
+        itemShortcutKey := item["shortcutKey"]
+        if (itemShortcutKey != "") {
+            normalisedShortcutKey := StrLower(itemShortcutKey)
+            if usedShortcutKeys.Has(normalisedShortcutKey)
+                itemShortcutKey := ""
             else
-                usedKeys[normalisedKey] := true
+                usedShortcutKeys[normalisedShortcutKey] := true
         }
-        popupMenu.Add(MenuLabel(item["name"], itemKey), LaunchTarget.Bind(item["type"], target, item["name"]))
+        popupMenu.Add(MenuLabel(item["name"], itemShortcutKey), LaunchTarget.Bind(item["type"], target, item["name"]))
         hasMenuItem := true
     }
 }
@@ -2143,7 +2137,7 @@ HotkeyModifierPrefix(modifier) {
     return ""
 }
 
-GetHotkeyKeyOptions() {
+GetHotkeyOptions() {
     return [
         "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
         "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
@@ -2152,13 +2146,13 @@ GetHotkeyKeyOptions() {
     ]
 }
 
-GetKeyboardHotkeyName(modifier, key) {
+GetKeyboardHotkeyName(modifier, hotkey) {
     ; Scan codes allow punctuation keys without confusing them with hotkey modifier symbols.
-    scanCode := GetKeySC(key)
+    scanCode := GetKeySC(hotkey)
     if !scanCode
         return ""
 
-    character := RegExMatch(key, "i)^[a-z]$") ? StrLower(key) : key
+    character := RegExMatch(hotkey, "i)^[a-z]$") ? StrLower(hotkey) : hotkey
     keyModifiers := DllCall("user32\VkKeyScanW", "UShort", Ord(character), "Short")
     if (keyModifiers = -1)
         return ""
@@ -2210,12 +2204,12 @@ HotkeyModifierLabel(value) {
     return ""
 }
 
-NormaliseHotkeyKey(value) {
+NormaliseHotkey(value) {
     if (Type(value) != "String")
         return ""
-    for key in GetHotkeyKeyOptions() {
-        if (StrLower(key) = StrLower(value))
-            return RegExMatch(key, "^[A-Z]$") ? StrUpper(value) : key
+    for hotkeyOption in GetHotkeyOptions() {
+        if (StrLower(hotkeyOption) = StrLower(value))
+            return RegExMatch(hotkeyOption, "^[A-Z]$") ? StrUpper(value) : hotkeyOption
     }
     return ""
 }
@@ -2233,7 +2227,7 @@ RegisterGlobalTriggers() {
     mouseTriggerHotkey := "*" MouseButtonKeyName(scriptConfig["mouseButton"])
     keyboardTriggerHotkey := GetKeyboardHotkeyName(
         scriptConfig["hotkeyModifier"],
-        scriptConfig["hotkeyKey"]
+        scriptConfig["hotkey"]
     )
 
     Hotkey(mouseTriggerHotkey, HandleMouseButton, "On I1")
@@ -2277,8 +2271,8 @@ HandleMouseButton(*) {
     try {
         loop {
             MouseGetPos(&currentX, &currentY)
-            if (Abs(currentX - pressedX) > scriptConfig["mouseMoveThreshold"]
-                || Abs(currentY - pressedY) > scriptConfig["mouseMoveThreshold"]) {
+            if (Abs(currentX - pressedX) > scriptConfig["mouseThresholdPx"]
+                || Abs(currentY - pressedY) > scriptConfig["mouseThresholdPx"]) {
                 Click(clickButton " Down " pressedX " " pressedY)
                 try {
                     MouseMove(currentX, currentY, 0)
@@ -2295,7 +2289,7 @@ HandleMouseButton(*) {
                 return
             }
 
-            if ((A_TickCount - startedAt) >= scriptConfig["clickDuration"]) {
+            if ((A_TickCount - startedAt) >= scriptConfig["mouseClickDuration"]) {
                 if popupMenuEnabled
                     ShowMenuAtMouse()
                 return
@@ -2343,7 +2337,7 @@ Init() {
 global scriptName           := "GlobalMenu"
 global configFile           := A_ScriptDir "\" scriptName ".json"
 global menuItems            := []
-global configMenuItemLabel  := "Settings..."
+global settingsMenuItemLabel := "Settings..."
 global configDialogOpen     := false
 global activeConfigDialog   := 0
 global popupMenuEnabled     := true
@@ -2355,19 +2349,19 @@ global darkDropdownListWindows := Map()
 global themedGuiWindowHandles := Map()
 global darkListBrush        := 0
 global scriptConfig         := Map(
-    "ShowBannerMessageEnabled", true,
-    "ShowBannerMessageTrayTip", false,
-    "ShowBannerMessageTime", 3000,
-    "clickDuration", 500,
-    "mouseMoveThreshold", 5,
-    "mouseButton", "middle",
+    "bannerMessageEnabled", true,
+    "bannerMessageTime", 3000,
+    "bannerMessageTrayTip", false,
+    "hotkey", "E",
     "hotkeyModifier", "ctrl",
-    "hotkeyKey", "E",
-    "showTrayIcon", true,
-    "showSettingsIn", "both",
-    "showReloadIn", "traymenu",
-    "showExitIn", "traymenu",
     "iconColour", "Orange",
+    "mouseButton", "middle",
+    "mouseClickDuration", 500,
+    "mouseThresholdPx", 5,
+    "exitMenuItem", "traymenu",
+    "reloadMenuItem", "traymenu",
+    "settingsMenuItem", "both",
+    "showTrayIcon", true,
     "uiTheme", "light"
 )
 
