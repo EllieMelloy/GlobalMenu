@@ -207,9 +207,6 @@ class ConfigDialog {
 
         SetConfigDialogActive(true)
 
-        this.windowWidth := 535
-        this.windowHeight := 835
-        this.guiMarginX := 13
         this.menuItems := CloneMenuItems(menuItems)
         this.originalConfig := CloneConfig(scriptConfig)
         this.menuItemsChanged := false
@@ -220,7 +217,7 @@ class ConfigDialog {
 
         this.window.Add("Text", "xm y+12 w130", "Items:")
 
-        itemListOptions := "xm y+4 w" this.windowWidth - (2 * this.guiMarginX) " r15"
+        itemListOptions := "xm y+4 w509 r15"
         this.itemList := this.window.Add("ListBox", DarkControlOptions(itemListOptions), [])
         this.itemList.OnEvent("Change", this.UpdateButtons.Bind(this))
         this.itemList.OnEvent("DoubleClick", this.OnEdit.Bind(this))
@@ -305,7 +302,7 @@ class ConfigDialog {
         ApplyGuiControlTheme(this.window)
         this.RefreshList()
 
-        this.window.Show("w" this.windowWidth " h" this.windowHeight)
+        this.window.Show("AutoSize")
     }
 
     RefreshList(selectIndex := 0) {
@@ -347,7 +344,9 @@ class ConfigDialog {
         item := this.menuItems[selected]
         if IsSystemMenuItem(item["type"])
             return
-        itemName := item["type"] = "separator" ? "---- Separator ----" : item["name"]
+        itemName := item["type"] = "separator"
+            ? "---- Separator ----"
+            : (item.Has("name") ? item["name"] : "Invalid item")
         title := "Edit Item (" itemName ")"
         this.OpenItemEditor(item, selected, title)
     }
@@ -588,8 +587,6 @@ class ConfigDialog {
 
 class EditorDialog {
     __New(ownerHwnd, originalItem, saveCallback, closeCallback, title) {
-        this.windowWidth := 550
-        this.windowHeight := 190
         this.originalItem := IsObject(originalItem) ? CloneMenuItems([originalItem])[1] : Map()
         this.saveCallback := saveCallback
         this.closeCallback := closeCallback
@@ -598,24 +595,24 @@ class EditorDialog {
         this.window.SetFont("s10")
         ApplyGuiTheme(this.window)
 
-        this.window.Add("Text", "xm y+12 w50", "Type")
+        this.window.Add("Text", "xm y+12 w75", "Type")
         typeOptions := []
         for itemType in ItemTypeOrder()
             typeOptions.Push(ItemTypeLabel(itemType))
-        this.typeControl := this.window.Add("DropDownList", "x80 yp-3 w200", typeOptions)
+        this.typeControl := this.window.Add("DropDownList", "x110 yp-3 w200", typeOptions)
         this.typeControl.OnEvent("Change", this.UpdateFields.Bind(this))
 
-        this.window.Add("Text", "xm y+12 w50", "Name")
-        this.nameControl := this.window.Add("Edit", DarkControlOptions("x80 yp-3 w455"))
+        this.window.Add("Text", "xm y+12 w75", "Name")
+        this.nameControl := this.window.Add("Edit", DarkControlOptions("x110 yp-3 w455"))
 
-        this.window.Add("Text", "xm y+12 w50", "Target")
-        this.targetControl := this.window.Add("Edit", DarkControlOptions("x80 yp-3 w360"))
+        this.window.Add("Text", "xm y+12 w75", "Target")
+        this.targetControl := this.window.Add("Edit", DarkControlOptions("x110 yp-3 w360"))
 
         this.browseButton := this.window.Add("Button", "x+8 yp-2 w88 h28", "Browse...")
         this.browseButton.OnEvent("Click", this.OnBrowse.Bind(this))
 
         this.window.Add("Text", "xm y+12 w75", "Shortcut key")
-        this.shortcutKeyControl := this.window.Add("Edit", DarkControlOptions("x80 yp-3 w80"))
+        this.shortcutKeyControl := this.window.Add("Edit", DarkControlOptions("x110 yp-3 w80"))
 
         this.okButton := this.window.Add("Button", "Default xm y+20 w80 h28", "OK")
         this.okButton.OnEvent("Click", this.OnSave.Bind(this))
@@ -626,19 +623,18 @@ class EditorDialog {
         this.window.OnEvent("Close", this.OnClose.Bind(this))
         this.window.OnEvent("Escape", this.OnCancel.Bind(this))
 
-        if this.originalItem.Has("type") {
-            this.typeControl.Choose(ItemTypeLabel(this.originalItem["type"]))
-            if (this.originalItem["type"] != "separator") {
-                this.nameControl.Text := this.originalItem["name"]
-                this.shortcutKeyControl.Text := this.originalItem["shortcutKey"]
-                this.targetControl.Text := this.originalItem["target"]
-            }
-        } else {
-            this.typeControl.Choose(ItemTypeLabel("program"))
+        itemType := this.originalItem.Has("type") ? this.originalItem["type"] : ""
+        typeLabel := ItemTypeLabel(itemType)
+        this.typeControl.Choose(typeLabel != "" ? typeLabel : ItemTypeLabel("program"))
+        if (itemType != "separator") {
+            this.nameControl.Text := this.originalItem.Has("name") ? this.originalItem["name"] : ""
+            this.shortcutKeyControl.Text := this.originalItem.Has("shortcutKey")
+                ? this.originalItem["shortcutKey"] : ""
+            this.targetControl.Text := this.originalItem.Has("target") ? this.originalItem["target"] : ""
         }
         this.UpdateFields()
         ApplyGuiControlTheme(this.window)
-        this.window.Show("w" this.windowWidth " h" this.windowHeight)
+        this.window.Show("AutoSize")
     }
 
     UpdateFields(*) {
@@ -1396,59 +1392,78 @@ LoadConfig(configPath) {
     systemItems := Map()
     maxItemIndex := 0
     for entryPosition, entry in entries["menuItems"] {
-        if !(entry is Map) {
-            advisories.Push("Item " entryPosition " is not an object and was skipped.")
-            continue
-        }
-
-        entryType := entry.Has("type") && Type(entry["type"]) = "String" ? StrLower(Trim(entry["type"])) : ""
-        if (!entry.Has("index") || !IsInteger(entry["index"]) || entry["index"] < 1) {
-            advisories.Push("Item " entryPosition " has an invalid index and was skipped.")
-            continue
-        }
-
-        itemIndex := entry["index"] + 0
+        entryIsMap := entry is Map
+        entryType := entryIsMap && entry.Has("type") && Type(entry["type"]) = "String"
+            ? StrLower(Trim(entry["type"])) : ""
+        hasValidIndex := entryIsMap && entry.Has("index")
+            && IsInteger(entry["index"]) && entry["index"] >= 1
+        itemIndex := hasValidIndex ? entry["index"] + 0 : entryPosition
         maxItemIndex := Max(maxItemIndex, itemIndex)
-        if usedIndexes.Has(itemIndex) {
-            advisories.Push("Index " itemIndex " is duplicated; the later item was skipped.")
-            continue
-        }
-        usedIndexes[itemIndex] := true
-
         item := Map("index", itemIndex, "type", entryType)
-        if IsSystemMenuItem(entryType) {
-            if systemItems.Has(entryType) {
-                advisories.Push("Duplicate built-in item '" entryType "' was skipped.")
-                continue
-            }
-            systemItems[entryType] := true
-        } else if (entryType != "separator") {
-            if !InStr("|program|explorerpath|shellpath|url|", "|" entryType "|")
-                || !entry.Has("name") || !entry.Has("shortcutKey") || !entry.Has("target")
-                || Type(entry["name"]) != "String" || Type(entry["shortcutKey"]) != "String" || Type(entry["target"]) != "String" {
-                advisories.Push("Item " entryPosition " has invalid fields and was skipped.")
-                continue
-            }
+        invalidReason := ""
 
-            name := Trim(entry["name"])
-            shortcutKey := Trim(entry["shortcutKey"])
-            target := Trim(entry["target"])
-            resolvedTarget := entryType = "url" ? target : ExpandEnvVars(target)
-            if (name = "" || target = "" || (shortcutKey != "" && !RegExMatch(shortcutKey, "^[A-Za-z0-9]$"))) {
-                advisories.Push("Item " entryPosition " has an empty name/target or invalid shortcut key and was skipped.")
-                continue
-            }
-            if !IsValidItemTarget(entryType, resolvedTarget, true) {
-                advisories.Push("Item " entryPosition " has an invalid or unavailable target and was skipped.")
-                continue
-            }
+        if !entryIsMap {
+            item["type"] := "__invalid"
+            item["name"] := "Invalid item " entryPosition
+            item["shortcutKey"] := ""
+            item["target"] := ""
+            invalidReason := "Item " entryPosition " is not an object."
+        } else {
+            if !hasValidIndex
+                advisories.Push("Item " entryPosition " has an invalid index; its list position is used.")
+            if usedIndexes.Has(itemIndex)
+                advisories.Push("Index " itemIndex " is duplicated; items remain in their current order.")
+            usedIndexes[itemIndex] := true
 
-            item["name"] := name
-            item["shortcutKey"] := shortcutKey
-            item["target"] := target
-        } else if (entry.Has("name") || entry.Has("shortcutKey") || entry.Has("target")) {
-            advisories.Push("Separator item " entryPosition " has unexpected fields and was skipped.")
-            continue
+            if IsSystemMenuItem(entryType) {
+                if systemItems.Has(entryType) {
+                    item["type"] := "__invalid"
+                    item["name"] := "Duplicate built-in item: " entryType
+                    item["shortcutKey"] := ""
+                    item["target"] := ""
+                    invalidReason := "Duplicate built-in item '" entryType "'."
+                } else {
+                    systemItems[entryType] := true
+                }
+            } else if (entryType = "separator") {
+                if (entry.Has("name") || entry.Has("shortcutKey") || entry.Has("target"))
+                    invalidReason := "Separator items cannot have a name, shortcut key, or target."
+            } else if InStr("|program|explorerpath|shellpath|url|", "|" entryType "|") {
+                item["name"] := entry.Has("name") && Type(entry["name"]) = "String"
+                    ? Trim(entry["name"]) : ""
+                item["shortcutKey"] := entry.Has("shortcutKey") && Type(entry["shortcutKey"]) = "String"
+                    ? Trim(entry["shortcutKey"]) : ""
+                item["target"] := entry.Has("target") && Type(entry["target"]) = "String"
+                    ? Trim(entry["target"]) : ""
+                if (!entry.Has("name") || !entry.Has("shortcutKey") || !entry.Has("target")
+                    || Type(entry.Get("name", "")) != "String"
+                    || Type(entry.Get("shortcutKey", "")) != "String"
+                    || Type(entry.Get("target", "")) != "String") {
+                    invalidReason := "Item " entryPosition " has invalid fields."
+                } else if (item["name"] = "" || item["target"] = ""
+                    || (item["shortcutKey"] != "" && !RegExMatch(item["shortcutKey"], "^[A-Za-z0-9]$"))) {
+                    invalidReason := "Item " entryPosition " has an empty name/target or invalid shortcut key."
+                } else {
+                    resolvedTarget := entryType = "url" ? item["target"] : ExpandEnvVars(item["target"])
+                    if !IsValidItemTarget(entryType, resolvedTarget, true)
+                        invalidReason := "Item " entryPosition " has an invalid or unavailable target."
+                }
+            } else {
+                item["type"] := "__invalid"
+                item["name"] := entry.Has("name") && Type(entry["name"]) = "String"
+                    ? Trim(entry["name"]) : "Invalid item " entryPosition
+                item["shortcutKey"] := entry.Has("shortcutKey") && Type(entry["shortcutKey"]) = "String"
+                    ? Trim(entry["shortcutKey"]) : ""
+                item["target"] := entry.Has("target") && Type(entry["target"]) = "String"
+                    ? Trim(entry["target"]) : ""
+                invalidReason := "Item " entryPosition " has an unknown or missing type."
+            }
+        }
+
+        if (invalidReason != "") {
+            item["_invalidReason"] := invalidReason
+            item["_rawEntry"] := entry
+            advisories.Push(invalidReason " It remains available in Settings to edit.")
         }
 
         insertPosition := 1
@@ -1545,7 +1560,8 @@ ListItemLabel(item) {
         return "---- Separator ----"
     if IsSystemMenuItem(item["type"])
         return SystemItemLabel(item["type"])
-    return item["name"]
+    label := item.Has("name") ? item["name"] : "Invalid item"
+    return item.Has("_invalidReason") ? "! " label : label
 }
 
 NormaliseMenuRoute(label) {
@@ -1686,6 +1702,15 @@ WriteConfigFile(menuItemsToSave, config) {
 
     orderedMenuItems := []
     for index, item in menuItemsToSave {
+        if item.Has("_rawEntry") {
+            rawEntry := item["_rawEntry"]
+            if rawEntry is Map {
+                rawEntry := CloneConfig(rawEntry)
+                rawEntry["index"] := index
+            }
+            orderedMenuItems.Push(rawEntry)
+            continue
+        }
         serializedItem := Map("index", index, "type", item["type"])
         if (item["type"] != "separator" && !IsSystemMenuItem(item["type"])) {
             serializedItem["name"] := item["name"]
@@ -1724,7 +1749,7 @@ WriteConfigFile(menuItemsToSave, config) {
         FileMove(temporaryPath, configFile, true)
 
         scriptConfig := serializedConfig
-        menuItems := CloneMenuItems(orderedMenuItems)
+        menuItems := CloneMenuItems(menuItemsToSave)
         RebuildMenus()
         RegisterGlobalTriggers()
         configNeedsSave := false
@@ -2083,6 +2108,9 @@ BuildMenu() {
     usedShortcutKeys := Map()
 
     for item in menuItems {
+        if item.Has("_invalidReason")
+            continue
+
         if (item["type"] = "separator") {
             if hasMenuItem
                 pendingSeparator := true
@@ -2100,6 +2128,9 @@ BuildMenu() {
             hasMenuItem := true
             continue
         }
+
+        if !InStr("|program|explorerpath|shellpath|url|", "|" item["type"] "|")
+            continue
 
         if pendingSeparator && hasMenuItem {
             popupMenu.Add()
