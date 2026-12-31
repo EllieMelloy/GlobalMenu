@@ -117,9 +117,9 @@ Tray menu and Settings dialogs.
 
 ## Licence
 
-Refer to LICENSE.md.
+Refer to LICENSE file.
 
 ## Attributions
 
-Refer to THIRD-PARTY-NOTICES.md.
+Refer to THIRD-PARTY-NOTICES.md file.
 
